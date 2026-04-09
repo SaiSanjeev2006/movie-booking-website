@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – CineBook</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ══ NAVBAR ══════════════════════════════════════════════════════════════════ -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html">CINE<span>BOOK</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link" href="index.html"><i class="bi bi-house me-1"></i>Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="movies.html"><i class="bi bi-camera-video me-1"></i>Movies</a></li>
+        <li class="nav-item"><a class="nav-link" href="about.html"><i class="bi bi-info-circle me-1"></i>About</a></li>
+        <li class="nav-item"><a class="nav-link" href="contact.html"><i class="bi bi-envelope me-1"></i>Contact</a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link active" href="login.html"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a></li>
+        <li class="nav-item"><a class="nav-link" href="signup.html" style="color:var(--primary)!important"><i class="bi bi-person-plus me-1"></i>Sign Up</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ LOGIN PAGE ══════════════════════════════════════════════════════════════ -->
+<div style="min-height:calc(100vh - 60px);padding:2rem 0;">
+  <div class="container">
+    <div class="auth-card">
+      <h2>SIGN IN</h2>
+      <p class="text-muted-custom mb-3" style="font-size:0.9rem;">Welcome back to CineBook</p>
+      <div id="login-msg"></div>
+      <form id="login-form" onsubmit="handleLogin(event)" novalidate>
+        <div class="mb-3">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="login-email" class="form-control" placeholder="your@email.com">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-control" placeholder="Min. 6 characters">
+        </div>
+        <button type="submit" class="btn-primary-custom" id="login-btn">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+        </button>
+      </form>
+      <div class="auth-switch">
+        Don't have an account? <a href="signup.html">Create one</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ═════════════════════════════════════════════════════════════════ -->
+<footer style="background:var(--dark2);border-top:1px solid var(--border);padding:1.5rem 0;margin-top:3rem;text-align:center;">
+  <div class="container">
+    <span style="font-family:'Bebas Neue',cursive;font-size:1.3rem;color:var(--primary);letter-spacing:2px;">CINEBOOK</span>
+    <p class="text-muted-custom mt-1 mb-0" style="font-size:0.82rem;">© 2024 CineBook. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+<script>
+  async function handleLogin(e) {
+    e.preventDefault();
+    clearErrors('login-form');
+    document.getElementById('login-msg').innerHTML = '';
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    let valid = true;
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError('login-email', 'Valid email required'); valid = false;
+    }
+    if (!password || password.length < 6) {
+      showError('login-password', 'Password must be at least 6 characters'); valid = false;
+    }
+    if (!valid) return;
+
+    const btn = document.getElementById('login-btn');
+    btn.textContent = 'Signing in...'; btn.disabled = true;
+
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-2"></i>Sign In'; btn.disabled = false;
+
+    if (data.success) {
+      // Redirect to intended page or home
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect');
+      window.location.href = redirect || 'index.html';
+    } else {
+      document.getElementById('login-msg').innerHTML = `<div class="alert-custom alert-danger-custom">${data.message}</div>`;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    // If already logged in, redirect home
+    const loggedIn = await checkSession();
+    if (loggedIn) window.location.href = 'index.html';
+  });
+</script>
+</body>
+</html>

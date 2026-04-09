@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings – CineBook</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ══ SESSION TIMEOUT MODAL ═══════════════════════════════════════════════════ -->
+<div class="session-modal-overlay" id="session-modal">
+  <div class="session-modal-box">
+    <h4><i class="bi bi-clock-history text-danger"></i> Session Expiring</h4>
+    <p class="text-muted-custom mt-2">You will be logged out in</p>
+    <div class="session-timer" id="session-timer">60</div>
+    <p class="text-muted-custom mb-3">seconds</p>
+    <button class="btn-primary-custom" onclick="extendSession()">Stay Logged In</button>
+    <button class="btn-outline-custom mt-2" onclick="logout()">Logout Now</button>
+  </div>
+</div>
+
+<!-- ══ NAVBAR ══════════════════════════════════════════════════════════════════ -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html">CINE<span>BOOK</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link" href="index.html"><i class="bi bi-house me-1"></i>Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="movies.html"><i class="bi bi-camera-video me-1"></i>Movies</a></li>
+        <li class="nav-item nav-auth" style="display:none"><a class="nav-link active" href="bookings.html"><i class="bi bi-ticket-perforated me-1"></i>My Bookings</a></li>
+        <li class="nav-item nav-auth" style="display:none"><a class="nav-link" href="profile.html"><i class="bi bi-person-circle me-1"></i>Profile</a></li>
+        <li class="nav-item"><a class="nav-link" href="about.html"><i class="bi bi-info-circle me-1"></i>About</a></li>
+        <li class="nav-item"><a class="nav-link" href="contact.html"><i class="bi bi-envelope me-1"></i>Contact</a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item nav-guest"><a class="nav-link" href="login.html"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a></li>
+        <li class="nav-item nav-guest"><a class="nav-link" href="signup.html" style="color:var(--primary)!important"><i class="bi bi-person-plus me-1"></i>Sign Up</a></li>
+        <li class="nav-item nav-auth" style="display:none">
+          <span class="nav-link text-muted-custom"><i class="bi bi-person-fill me-1" style="color:var(--primary)"></i><span id="nav-username"></span></span>
+        </li>
+        <li class="nav-item nav-auth" style="display:none"><a class="nav-link" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>Logout</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container" id="session-expired-alert"></div>
+
+<!-- ══ BOOKINGS PAGE ══════════════════════════════════════════════════════════ -->
+<div style="min-height:calc(100vh - 60px);padding:2rem 0;">
+  <div class="container">
+    <h2 class="section-title mb-1"><span class="line"></span>My Bookings</h2>
+    <p class="text-muted-custom mb-4">View and manage your ticket bookings</p>
+    <div id="bookings-list">
+      <div class="spinner-wrap"><div class="spinner-border" role="status"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ═════════════════════════════════════════════════════════════════ -->
+<footer style="background:var(--dark2);border-top:1px solid var(--border);padding:1.5rem 0;margin-top:3rem;text-align:center;">
+  <div class="container">
+    <span style="font-family:'Bebas Neue',cursive;font-size:1.3rem;color:var(--primary);letter-spacing:2px;">CINEBOOK</span>
+    <p class="text-muted-custom mt-1 mb-0" style="font-size:0.82rem;">© 2024 CineBook. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+<script>
+  async function loadBookings() {
+    const list = document.getElementById('bookings-list');
+
+    const res = await fetch('/api/bookings');
+    const bookings = await res.json();
+
+    if (!bookings.length) {
+      list.innerHTML = '<div class="empty-state"><i class="bi bi-ticket-perforated"></i><p>No bookings yet. <a href="movies.html" style="color:var(--primary)">Go book a movie!</a></p></div>';
+      return;
+    }
+
+    list.innerHTML = bookings.map(b => `
+      <div class="booking-item" id="booking-${b._id}">
+        <div class="row align-items-center g-2">
+          <div class="col-12 col-md-7">
+            <div style="font-weight:700;font-size:1rem;margin-bottom:0.3rem;">${b.movieId?.title || 'N/A'}</div>
+            <div class="text-muted-custom" style="font-size:0.85rem;">
+              📅 ${b.showtimeId?.date || ''} &nbsp;🕐 ${b.showtimeId?.time || ''} &nbsp;🎭 ${b.showtimeId?.hall || ''}
+            </div>
+            <div class="text-muted-custom" style="font-size:0.82rem;margin-top:0.3rem;">
+              Seats: <strong style="color:var(--text);">${b.seats.join(', ')}</strong>
+            </div>
+          </div>
+          <div class="col-6 col-md-3 text-md-end">
+            <div style="font-weight:700;font-size:1.1rem;">₹${b.totalAmount}</div>
+            <span class="booking-status status-${b.status}">${b.status.charAt(0).toUpperCase() + b.status.slice(1)}</span>
+          </div>
+          <div class="col-6 col-md-2 text-end">
+            ${b.status === 'confirmed' ? `<button class="btn-book" style="width:auto;padding:0.4rem 1rem;font-size:0.8rem;" onclick="cancelBooking('${b._id}')">Cancel</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function cancelBooking(bookingId) {
+    if (!confirm('Cancel this booking?')) return;
+    const res = await fetch('/api/booking/' + bookingId + '/cancel', { method: 'PATCH' });
+    const data = await res.json();
+    if (data.success) loadBookings();
+    else alert('Failed: ' + data.message);
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const loggedIn = await checkSession();
+    if (!loggedIn) { window.location.href = 'login.html'; return; }
+    loadBookings();
+  });
+</script>
+</body>
+</html>

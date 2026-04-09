@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movies – CineBook</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ══ SESSION TIMEOUT MODAL ═══════════════════════════════════════════════════ -->
+<div class="session-modal-overlay" id="session-modal">
+  <div class="session-modal-box">
+    <h4><i class="bi bi-clock-history text-danger"></i> Session Expiring</h4>
+    <p class="text-muted-custom mt-2">You will be logged out in</p>
+    <div class="session-timer" id="session-timer">60</div>
+    <p class="text-muted-custom mb-3">seconds</p>
+    <button class="btn-primary-custom" onclick="extendSession()">Stay Logged In</button>
+    <button class="btn-outline-custom mt-2" onclick="logout()">Logout Now</button>
+  </div>
+</div>
+
+<!-- ══ NAVBAR ══════════════════════════════════════════════════════════════════ -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html">CINE<span>BOOK</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link" href="index.html"><i class="bi bi-house me-1"></i>Home</a></li>
+        <li class="nav-item"><a class="nav-link active" href="movies.html"><i class="bi bi-camera-video me-1"></i>Movies</a></li>
+        <li class="nav-item nav-auth" style="display:none"><a class="nav-link" href="bookings.html"><i class="bi bi-ticket-perforated me-1"></i>My Bookings</a></li>
+        <li class="nav-item nav-auth" style="display:none"><a class="nav-link" href="profile.html"><i class="bi bi-person-circle me-1"></i>Profile</a></li>
+        <li class="nav-item"><a class="nav-link" href="about.html"><i class="bi bi-info-circle me-1"></i>About</a></li>
+        <li class="nav-item"><a class="nav-link" href="contact.html"><i class="bi bi-envelope me-1"></i>Contact</a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item nav-guest"><a class="nav-link" href="login.html"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a></li>
+        <li class="nav-item nav-guest"><a class="nav-link" href="signup.html" style="color:var(--primary)!important"><i class="bi bi-person-plus me-1"></i>Sign Up</a></li>
+        <li class="nav-item nav-auth" style="display:none">
+          <span class="nav-link text-muted-custom"><i class="bi bi-person-fill me-1" style="color:var(--primary)"></i><span id="nav-username"></span></span>
+        </li>
+        <li class="nav-item nav-auth" style="display:none"><a class="nav-link" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>Logout</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container" id="session-expired-alert"></div>
+
+<!-- ══ MOVIES PAGE ════════════════════════════════════════════════════════════ -->
+<div style="min-height:calc(100vh - 60px);padding:2rem 0;">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+      <div>
+        <h2 class="section-title"><span class="line"></span>All Movies</h2>
+        <p class="text-muted-custom">Select a movie to view showtimes and book tickets</p>
+      </div>
+      <input type="text" id="search-input" class="search-bar" style="min-width:220px;" placeholder="🔍  Search movies...">
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <button class="filter-btn active" onclick="setGenreFilter('All', this)">All</button>
+      <button class="filter-btn" onclick="setGenreFilter('Action', this)">Action</button>
+      <button class="filter-btn" onclick="setGenreFilter('Sci-Fi', this)">Sci-Fi</button>
+      <button class="filter-btn" onclick="setGenreFilter('Thriller', this)">Thriller</button>
+      <button class="filter-btn" onclick="setGenreFilter('Drama', this)">Drama</button>
+      <button class="filter-btn" onclick="setGenreFilter('Comedy', this)">Comedy</button>
+    </div>
+
+    <div class="row g-3" id="movies-grid">
+      <div class="spinner-wrap"><div class="spinner-border" role="status"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ═════════════════════════════════════════════════════════════════ -->
+<footer style="background:var(--dark2);border-top:1px solid var(--border);padding:1.5rem 0;margin-top:3rem;text-align:center;">
+  <div class="container">
+    <span style="font-family:'Bebas Neue',cursive;font-size:1.3rem;color:var(--primary);letter-spacing:2px;">CINEBOOK</span>
+    <p class="text-muted-custom mt-1 mb-0" style="font-size:0.82rem;">© 2024 CineBook. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+<script>
+  let activeGenre = 'All';
+
+  async function loadMovies(search = '') {
+    const grid = document.getElementById('movies-grid');
+    grid.innerHTML = '<div class="spinner-wrap"><div class="spinner-border" role="status"></div></div>';
+    const params = new URLSearchParams({ genre: activeGenre });
+    if (search) params.set('search', search);
+    const res = await fetch('/api/movies?' + params);
+    const movies = await res.json();
+    renderMovies(movies);
+  }
+
+  function renderMovies(movies) {
+    const grid = document.getElementById('movies-grid');
+    if (!movies.length) {
+      grid.innerHTML = '<div class="empty-state col-12"><i class="bi bi-camera-video-off"></i><p>No movies found</p></div>';
+      return;
+    }
+    grid.innerHTML = movies.map(m => `
+      <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+        <div class="movie-card" onclick="window.location.href='movie-detail.html?id=${m._id}'">
+          <img src="${m.poster}" alt="${m.title}" onerror="this.src='https://via.placeholder.com/400x600/1a1a1a/e50914?text=${encodeURIComponent(m.title)}'">
+          <div class="movie-card-body">
+            <div class="movie-card-title">${m.title}</div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge-genre">${m.genre}</span>
+              <span class="rating">⭐ ${m.rating}</span>
+            </div>
+            <div class="text-muted-custom" style="font-size:0.78rem;">${m.duration} min • ${m.language}</div>
+            <a href="movie-detail.html?id=${m._id}" class="btn-book" style="display:block;text-align:center;text-decoration:none;" onclick="event.stopPropagation()">Book Tickets</a>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function setGenreFilter(genre, el) {
+    activeGenre = genre;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    loadMovies(document.getElementById('search-input').value);
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    await checkSession();
+    loadMovies();
+    let searchTimeout;
+    document.getElementById('search-input').addEventListener('input', function () {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => loadMovies(this.value), 300);
+    });
+  });
+</script>
+</body>
+</html>
